@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.braiso22.bstock.ui.AndroidTextSharer
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -12,7 +13,8 @@ class MainActivity : ComponentActivity() {
 
         val app = application as BStockApplication
         setContent {
-            App(app.repository, app.sounds)
+            // Con el contexto de la actividad el menú de compartir se abre encima de la app.
+            App(app.repository, app.sounds, AndroidTextSharer(this))
         }
     }
 }

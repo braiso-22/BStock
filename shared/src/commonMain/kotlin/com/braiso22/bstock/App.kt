@@ -37,7 +37,9 @@ import bstock.shared.generated.resources.ic_cart
 import bstock.shared.generated.resources.ic_home
 import com.braiso22.bstock.data.ItemRepository
 import com.braiso22.bstock.ui.NoSound
+import com.braiso22.bstock.ui.NoSharing
 import com.braiso22.bstock.ui.SoundPlayer
+import com.braiso22.bstock.ui.TextSharer
 import com.braiso22.bstock.ui.detail.ItemDetailScreen
 import com.braiso22.bstock.ui.detail.ItemDetailViewModel
 import com.braiso22.bstock.ui.form.ItemFormScreen
@@ -66,7 +68,7 @@ data class DetailRoute(val id: String)
 data class FormRoute(val id: String? = null)
 
 @Composable
-fun App(repository: ItemRepository, sounds: SoundPlayer = NoSound) {
+fun App(repository: ItemRepository, sounds: SoundPlayer = NoSound, sharer: TextSharer = NoSharing) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
         val navController = rememberNavController()
         val inventoryViewModel = viewModel { InventoryViewModel(repository) }
@@ -133,6 +135,7 @@ fun App(repository: ItemRepository, sounds: SoundPlayer = NoSound) {
                     RestockScreen(
                         state = itemsState,
                         onItemClick = { navController.navigate(DetailRoute(it.id)) },
+                        onShare = sharer::share,
                     )
                 }
                 composable<ShoppingRoute> {

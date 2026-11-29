@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -21,6 +23,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import bstock.shared.generated.resources.Res
 import bstock.shared.generated.resources.ic_check_circle
+import bstock.shared.generated.resources.ic_share
 import com.braiso22.bstock.data.Item
 import com.braiso22.bstock.data.formatPrice
 import com.braiso22.bstock.ui.components.ItemRow
@@ -37,6 +40,7 @@ import org.jetbrains.compose.resources.painterResource
 fun RestockScreen(
     state: ItemsUiState,
     onItemClick: (Item) -> Unit,
+    onShare: (String) -> Unit,
 ) {
     val success = state as? ItemsUiState.Success
     val hasItems = success?.belowMinimum?.isNotEmpty() == true
@@ -61,6 +65,15 @@ fun RestockScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
+        floatingActionButton = {
+            if (success != null && hasItems) {
+                ExtendedFloatingActionButton(
+                    onClick = { onShare(restockText(success)) },
+                    icon = { Icon(painterResource(Res.drawable.ic_share), contentDescription = null) },
+                    text = { Text("Compartir lista") },
+                )
+            }
+        },
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (state) {
@@ -76,7 +89,7 @@ fun RestockScreen(
             } else {
                 LazyColumn(
                     modifier = modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+                    contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(state.belowMinimum, key = { it.id }) { item ->
