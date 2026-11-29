@@ -41,7 +41,7 @@ enum class Category(val key: String, val label: String) {
 
             // Excepciones: nombres que contienen palabras de otra categoría que se comprueba antes.
             add(Category.LATAS, "tomate frito", "tomate triturado", "tomate natural", "leche de coco", "aceituna")
-            add(Category.LACTEOS, "bebida de avena", "bebida avena", "bebida de soja", "bebida soja", "bebida de almendra", "bebida almendra", "bebida de arroz")
+            add(Category.LACTEOS, "pan de molde", "pan molde", "pan bimbo", "bebida de avena", "bebida avena", "bebida de soja", "bebida soja", "bebida de almendra", "bebida almendra", "bebida de arroz")
             add(Category.LIMPIEZA, "pastillas lavavajillas", "pastilla lavavajillas", "lavavajillas", "detergente", "suavizante")
             add(Category.BEBIDAS, "sin alcohol")
             add(Category.DESAYUNO, "colacao", "cola cao")
@@ -120,7 +120,7 @@ enum class Category(val key: String, val label: String) {
                 "jamon", "chorizo", "salchichon", "fuet", "longaniza", "embutido", "bacon", "mortadela", "sobrasada",
                 "cecina", "morcilla", "charcuteria", "loncha",
                 // Panadería
-                "pan", "barra", "baguette", "chapata", "hogaza", "panaderia", "molde", "bimbo",
+                "pan", "barra", "baguette", "chapata", "hogaza", "panaderia",
                 // Pescado
                 "pescado", "salmon", "merluza", "bacalao", "dorada", "lubina", "rape", "gamba", "langostino",
                 "calamar", "sepia", "pulpo", "boqueron", "lenguado", "trucha", "emperador", "marisco", "surimi",

@@ -25,12 +25,12 @@ Dentro de cada sección los items van en orden alfabético, sin distinguir mayú
 | Sección | Qué incluye |
 |---|---|
 | Farmacia | Medicamentos y botiquín, y también la **higiene personal**: gel, champú, acondicionador, desodorante, pasta y cepillo de dientes, colutorio, cuchillas y maquinillas, compresas, crema hidratante… |
-| Fresco | Verdura, fruta, carne, charcutería, panadería (incluido el pan de molde), pescado, guacamole y **huevos** |
+| Fresco | Verdura, fruta, carne, charcutería, panadería (barra, baguette…), pescado, guacamole y **huevos** |
 | Desayuno | Café, galletas, cereales, cacao, mermelada, bollería, té e infusiones y **frutos secos** (nueces, almendras…) |
 | Latas | Conservas y además la **despensa**: aceite, arroz, pasta, **sal, azúcar y especias** (orégano, pimentón, pimienta…) |
 | Limpieza | Detergente, lavavajillas, lejía, estropajos, bayetas, papel higiénico, papel de cocina, pañuelos, toallitas, ambientador… |
 | Bebidas | Agua, refrescos, zumos, cerveza, vino… |
-| Lácteos | Leche, yogur, queso, mantequilla, nata, bebidas vegetales y **masas refrigeradas** (hojaldre, quebrada, brisa) |
+| Lácteos | Leche, yogur, queso, mantequilla, nata, bebidas vegetales, **masas refrigeradas** (hojaldre, quebrada, brisa) y **pan de molde** |
 | Congelados | Congelados, pizza, helado, croquetas… |
 
 Cambios pedidos sobre la primera propuesta:
@@ -39,6 +39,7 @@ Cambios pedidos sobre la primera propuesta:
 - La higiene personal (gel, champú, pasta de dientes…) pasa de Limpieza a **Farmacia**.
 - Aceite, arroz y pasta pasan de «Otros» a **Latas**.
 - Especias, sal y azúcar van a **Latas**, las nueces a **Desayuno** y la masa de hojaldre a **Lácteos**.
+- El pan de molde pasa de Fresco a **Lácteos**. El resto del pan (barra, baguette…) sigue en Fresco.
 
 Casos que se quedan como estaban:
 
@@ -55,7 +56,7 @@ Casos que se quedan como estaban:
   - Gana la primera regla que coincide.
   - Las frases van antes que las palabras sueltas. Por ejemplo, «tomate frito» es Latas y «tomate» es Fresco.
   - Una palabra clave coincide con las palabras del nombre que empiezan por ella. Las de tres letras o menos («sal», «te», «pan», «gel», «col») solo cuentan si la palabra es exactamente esa.
-  - Hay excepciones que se comprueban primero: «sal lavavajillas» va a Limpieza, «mantequilla sin sal» a Lácteos, «cerveza sin alcohol» a Bebidas, «bebida de avena» a Lácteos, «Cola Cao» a Desayuno, «aguacate» a Fresco y «nuez moscada» a Latas.
+  - Hay excepciones que se comprueban primero: «sal lavavajillas» va a Limpieza, «mantequilla sin sal» a Lácteos, «cerveza sin alcohol» a Bebidas, «pan de molde» y «bebida de avena» a Lácteos, «Cola Cao» a Desayuno, «aguacate» a Fresco y «nuez moscada» a Latas.
   - Desayuno se comprueba antes que Bebidas y Lácteos, para que «café con leche» vaya a Desayuno.
 - **Reglas de Firestore:** `firestore.rules` comprueba que `category`, si viene, sea texto. Esto solo se aplica si se vuelven a desplegar las reglas, y las que hay ahora ya permiten el campo.
 
