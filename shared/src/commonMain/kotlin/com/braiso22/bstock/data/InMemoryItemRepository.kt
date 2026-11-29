@@ -49,6 +49,15 @@ class InMemoryItemRepository(initialItems: List<Item> = sampleItems) : ItemRepos
         }
     }
 
+    override suspend fun addToQuantities(increments: Map<String, Int>) {
+        state.update {
+            val updated = increments.mapNotNull { (id, units) ->
+                it.items[id]?.let { item -> id to item.copy(quantity = (item.quantity + units).coerceAtLeast(0)) }
+            }
+            it.copy(items = it.items + updated)
+        }
+    }
+
     override suspend fun updatePrice(id: String, priceCents: Int) {
         state.update {
             val item = it.items[id] ?: return@update it

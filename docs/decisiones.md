@@ -86,6 +86,32 @@ Casos que se quedan como estaban:
 Total estimado: 19,55 € (1 sin precio)
 ```
 
+## 4b. Compra: no comprar algo y nuevos items
+
+- **Cantidad 0 en Compra:** el contador de «Comprar» baja hasta 0. Así se marca que en esta compra ese item no se coge.
+  - El item pasa a un bloque «No se compra», debajo de «En el carro», y no cuenta en el total.
+  - Si se toca, se abre el contador en vez de meterlo en el carro.
+  - «Terminar compra» también borra estos descartes.
+- **Nuevo item:** el formulario empieza con cantidad 0 y mínimo 1.
+
+## 4c. Actualizar el stock al terminar la compra
+
+- **Qué entra:** solo lo que está en «En el carro». Lo pendiente y lo de «No se compra» no suma nada. Si el carro está vacío, «Terminar compra» cierra la compra sin más.
+- **Preview a pantalla completa:**
+  - Cada item muestra «Tienes X → Y».
+  - Lo comprado se ajusta con +/-, en packs si el item va por packs. A 0, ese item no se actualiza.
+  - Los cambios de cantidad que hagas en la preview también se ven en Compra, porque son los mismos.
+- **Botones:**
+  - «Actualizar stock (N productos)» confirma.
+  - «Terminar sin actualizar» cierra la compra sin tocar el stock.
+  - La flecha de volver regresa a Compra sin cerrar nada.
+- **Cómo se guarda:**
+  - Lo comprado se **suma** al stock que haya en Firestore en ese momento, con `FieldValue.increment` y un solo lote: o se guarda todo o nada.
+  - Si otra persona cambió el stock mientras tanto, su cambio no se pierde.
+  - Si falla, la preview sigue abierta con el error para reintentar.
+- **Después:** se vuelve a Compra, ya cerrada, con el aviso «Stock actualizado: N productos».
+- **Fuera por ahora:** añadir en la preview productos que no estaban en la lista. Se actualizan a mano desde el inventario.
+
 ## 5. Imágenes y precios desde Carrefour
 
 - **Qué se completó:** se tomaron foto y precio de carrefour.es para los items sin imagen. Se usó la URL `https://static.carrefour.es/hd_350x_/img_pim_food/<código>_00_1.jpg`, la misma que ya tenían los demás items.

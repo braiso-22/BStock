@@ -49,6 +49,7 @@ import com.braiso22.bstock.ui.inventory.InventoryViewModel
 import com.braiso22.bstock.ui.inventory.ItemsUiState
 import com.braiso22.bstock.ui.inventory.RestockScreen
 import com.braiso22.bstock.ui.inventory.ShoppingScreen
+import com.braiso22.bstock.ui.inventory.StockUpdateScreen
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.painterResource
 
@@ -63,6 +64,10 @@ data object ShoppingRoute
 
 @Serializable
 data class DetailRoute(val id: String)
+
+/** Preview para sumar al stock lo comprado; [ids] son los items que había en el carro al terminar. */
+@Serializable
+data class StockUpdateRoute(val ids: List<String>)
 
 @Serializable
 data class FormRoute(val id: String? = null)
@@ -140,16 +145,51 @@ fun App(repository: ItemRepository, sounds: SoundPlayer = NoSound, sharer: TextS
                 }
                 composable<ShoppingRoute> {
                     val shopping by inventoryViewModel.shopping.collectAsStateWithLifecycle()
+                    val message by inventoryViewModel.shoppingMessage.collectAsStateWithLifecycle()
                     ShoppingScreen(
                         state = itemsState,
                         shopping = shopping,
+                        message = message,
+                        onMessageShown = inventoryViewModel::shoppingMessageShown,
                         onToggleChecked = {
                             if (it.id !in shopping.checkedIds) sounds.playCheck()
                             inventoryViewModel.toggleChecked(it.id)
                         },
                         onPriceChange = { item, priceCents -> inventoryViewModel.updatePrice(item.id, priceCents) },
                         onPacksChange = inventoryViewModel::setPacksToBuy,
-                        onFinishShopping = inventoryViewModel::finishShopping,
+                        onFinishShopping = {
+                            // Si no hay nada en el carro no hay stock que sumar: se cierra la compra sin más.
+                            val ids = (itemsState as? ItemsUiState.Success)?.cartIds(shopping).orEmpty()
+                            if (ids.isEmpty()) {
+                                inventoryViewModel.finishShopping()
+                            } else {
+                                inventoryViewModel.stockUpdateClosed()
+                                navController.navigate(StockUpdateRoute(ids))
+                            }
+                        },
+                    )
+                }
+                composable<StockUpdateRoute> { entry ->
+                    val route = entry.toRoute<StockUpdateRoute>()
+                    val shopping by inventoryViewModel.shopping.collectAsStateWithLifecycle()
+                    val update by inventoryViewModel.stockUpdate.collectAsStateWithLifecycle()
+                    val close = dropUnlessResumed {
+                        inventoryViewModel.stockUpdateClosed()
+                        navController.popBackStack()
+                    }
+                    StockUpdateScreen(
+                        state = itemsState,
+                        shopping = shopping,
+                        ids = route.ids,
+                        update = update,
+                        onPacksChange = inventoryViewModel::setPacksToBuy,
+                        onConfirm = { inventoryViewModel.updateStock(route.ids) },
+                        onFinishWithoutUpdate = {
+                            inventoryViewModel.finishShopping()
+                            close()
+                        },
+                        onBack = close,
+                        onDone = close,
                     )
                 }
                 composable<DetailRoute> { entry ->

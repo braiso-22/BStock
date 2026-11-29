@@ -2,6 +2,7 @@ package com.braiso22.bstock.data
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
@@ -61,6 +62,17 @@ class FirestoreItemRepository(
     override suspend fun updateQuantity(id: String, quantity: Int) {
         ensureSignedIn()
         collection.document(id).update(FIELD_QUANTITY, quantity.coerceAtLeast(0)).await()
+    }
+
+    override suspend fun addToQuantities(increments: Map<String, Int>) {
+        if (increments.isEmpty()) return
+        ensureSignedIn()
+        // Un lote: o se actualizan todos o ninguno. increment suma en el servidor sobre el valor actual.
+        firestore.runBatch { batch ->
+            increments.forEach { (id, units) ->
+                batch.update(collection.document(id), FIELD_QUANTITY, FieldValue.increment(units.toLong()))
+            }
+        }.await()
     }
 
     override suspend fun updatePrice(id: String, priceCents: Int) {

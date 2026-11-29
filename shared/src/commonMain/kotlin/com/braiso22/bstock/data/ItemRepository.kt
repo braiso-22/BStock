@@ -15,6 +15,12 @@ interface ItemRepository {
 
     suspend fun updateQuantity(id: String, quantity: Int)
 
+    /**
+     * Suma unidades al stock de varios items a la vez (id → unidades), todo o nada. Se suma a lo que haya
+     * en ese momento, así no se pisa lo que otra persona haya cambiado mientras.
+     */
+    suspend fun addToQuantities(increments: Map<String, Int>)
+
     suspend fun updatePrice(id: String, priceCents: Int)
 
     suspend fun delete(id: String)

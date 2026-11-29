@@ -37,6 +37,10 @@ sealed interface ItemsUiState {
         /** Lo que costará la compra con las cantidades elegidas en la tienda. */
         fun shoppingCostCents(shopping: ShoppingUiState): Int = belowMinimum.sumOf { shopping.costCents(it) }
 
+        /** Items metidos en el carro, en el orden de la lista: los que se suman al stock al terminar la compra. */
+        fun cartIds(shopping: ShoppingUiState): List<String> =
+            shoppingOrder(shopping).filter { shopping.stateOf(it) == ShoppingItemState.InCart }.map { it.id }
+
         /** Parte de [shoppingCostCents] que corresponde a los items ya metidos en el carro. */
         fun cartCostCents(shopping: ShoppingUiState): Int =
             belowMinimum.filter { shopping.stateOf(it) == ShoppingItemState.InCart }.sumOf { shopping.costCents(it) }
@@ -79,9 +83,48 @@ class InventoryViewModel(private val repository: ItemRepository) : ViewModel() {
     private val _shopping = MutableStateFlow(ShoppingUiState())
     val shopping: StateFlow<ShoppingUiState> = _shopping.asStateFlow()
 
+    private val _stockUpdate = MutableStateFlow(StockUpdateUiState())
+    val stockUpdate: StateFlow<StockUpdateUiState> = _stockUpdate.asStateFlow()
+
+    private val _shoppingMessage = MutableStateFlow<String?>(null)
+
+    /** Aviso para la pestaña Compra (p. ej. tras actualizar el stock); se borra con [shoppingMessageShown]. */
+    val shoppingMessage: StateFlow<String?> = _shoppingMessage.asStateFlow()
+
     /** Vacía el carro y olvida las cantidades cambiadas para que la próxima compra empiece de cero. */
     fun finishShopping() {
         _shopping.value = ShoppingUiState()
+    }
+
+    /**
+     * Suma al stock lo comprado de [ids] (lo que había en el carro al terminar) y cierra la compra.
+     * Si falla, la compra sigue abierta y se muestra el error para reintentar.
+     */
+    fun updateStock(ids: List<String>) {
+        val items = (state.value as? ItemsUiState.Success)?.items ?: return
+        val increments = stockIncrements(items, _shopping.value, ids)
+        if (increments.isEmpty() || _stockUpdate.value.isSaving) return
+        _stockUpdate.value = StockUpdateUiState(isSaving = true)
+        viewModelScope.launch {
+            runCatching { repository.addToQuantities(increments) }
+                .onSuccess {
+                    finishShopping()
+                    _shoppingMessage.value = "Stock actualizado: ${productsCount(increments.size)}"
+                    _stockUpdate.value = StockUpdateUiState(isDone = true)
+                }
+                .onFailure {
+                    _stockUpdate.value = StockUpdateUiState(error = "No se pudo actualizar el stock: ${it.message}")
+                }
+        }
+    }
+
+    /** La pantalla de actualizar el stock se ha cerrado: la próxima vez empieza limpia. */
+    fun stockUpdateClosed() {
+        _stockUpdate.value = StockUpdateUiState()
+    }
+
+    fun shoppingMessageShown() {
+        _shoppingMessage.value = null
     }
 
     /** Ajusta el precio (del pack, si lo hay) al real de la tienda; el total se recalcula solo con la escucha en tiempo real. */

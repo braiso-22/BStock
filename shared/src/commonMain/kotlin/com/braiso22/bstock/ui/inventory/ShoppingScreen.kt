@@ -28,6 +28,8 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -84,6 +86,8 @@ import org.jetbrains.compose.resources.painterResource
 fun ShoppingScreen(
     state: ItemsUiState,
     shopping: ShoppingUiState,
+    message: String?,
+    onMessageShown: () -> Unit,
     onToggleChecked: (Item) -> Unit,
     onPriceChange: (Item, Int) -> Unit,
     onPacksChange: (Item, Int) -> Unit,
@@ -96,6 +100,13 @@ fun ShoppingScreen(
     var editingPriceId by remember { mutableStateOf<String?>(null) }
     var editingPacksId by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbarHostState.showSnackbar(message)
+            onMessageShown()
+        }
+    }
     // Un item marcado o descartado baja al final; sin esto la lista se iría detrás de él.
     // Se fija la posición actual por índice para que lo de arriba siga arriba.
     fun keepScrollPosition() =
@@ -130,6 +141,7 @@ fun ShoppingScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (shopping.hasProgress) {
                 ExtendedFloatingActionButton(
