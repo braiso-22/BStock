@@ -14,7 +14,8 @@ service cloud.firestore {
         && request.resource.data.get('priceCents', 0) is int
         && request.resource.data.get('priceCents', 0) >= 0
         && request.resource.data.get('packSize', 1) is int
-        && request.resource.data.get('packSize', 1) >= 1;
+        && request.resource.data.get('packSize', 1) >= 1
+        && request.resource.data.get('category', '') is string;
     }
   }
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.braiso22.bstock.data.Item
 import com.braiso22.bstock.data.ItemRepository
+import com.braiso22.bstock.data.shoppingComparator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,8 +27,12 @@ sealed interface ItemsUiState {
         /** Items por reponer que no tienen precio y por tanto no cuentan en [restockCostCents]. */
         val restockWithoutPrice: Int = belowMinimum.count { it.priceCents == 0 }
 
-        /** Lista de la compra: primero lo que falta por coger y al final lo ya marcado, cada grupo en su orden. */
-        fun shoppingOrder(checkedIds: Set<String>): List<Item> = belowMinimum.sortedBy { it.id in checkedIds }
+        /**
+         * Lista de la compra: primero lo que falta por coger, en el orden de las secciones del súper,
+         * y al final lo ya marcado, en ese mismo orden.
+         */
+        fun shoppingOrder(checkedIds: Set<String>): List<Item> =
+            belowMinimum.sortedWith(compareBy<Item> { it.id in checkedIds }.then(shoppingComparator))
 
         /** Lo que costará la compra con las cantidades elegidas en la tienda. */
         fun shoppingCostCents(shopping: ShoppingUiState): Int = belowMinimum.sumOf { shopping.costCents(it) }

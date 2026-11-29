@@ -1,6 +1,7 @@
 package com.braiso22.bstock.ui.inventory
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -36,12 +40,19 @@ import bstock.shared.generated.resources.ic_close
 import bstock.shared.generated.resources.ic_search
 import com.braiso22.bstock.data.Item
 import com.braiso22.bstock.data.filterByName
+import com.braiso22.bstock.data.nameComparator
+import com.braiso22.bstock.data.shoppingComparator
 import com.braiso22.bstock.ui.components.ItemRow
 import com.braiso22.bstock.ui.components.LoadingContent
 import com.braiso22.bstock.ui.components.MessageContent
+import com.braiso22.bstock.ui.components.SectionHeader
+import com.braiso22.bstock.ui.components.sectionLabel
 import org.jetbrains.compose.resources.painterResource
 
-/** Todos los items, con un buscador fijo arriba que filtra la lista por nombre según se escribe. */
+/**
+ * Todos los items, con un buscador fijo arriba que filtra la lista por nombre según se escribe
+ * y un selector para verlos agrupados por sección del súper o en orden alfabético.
+ */
 @Composable
 fun InventoryScreen(
     state: ItemsUiState,
@@ -50,17 +61,27 @@ fun InventoryScreen(
 ) {
     // Saveable: la búsqueda se conserva al cambiar de pestaña y volver.
     var query by rememberSaveable { mutableStateOf("") }
+    var groupByCategory by rememberSaveable { mutableStateOf(true) }
     val listState = rememberLazyListState()
     Scaffold(
         topBar = {
-            SearchField(
-                query = query,
-                onQueryChange = {
-                    query = it
-                    // Cada búsqueda nueva empieza mirando desde el primer resultado.
-                    listState.requestScrollToItem(0)
-                },
-            )
+            Column(Modifier.statusBarsPadding()) {
+                SearchField(
+                    query = query,
+                    onQueryChange = {
+                        query = it
+                        // Cada búsqueda nueva empieza mirando desde el primer resultado.
+                        listState.requestScrollToItem(0)
+                    },
+                )
+                SortSelector(
+                    groupByCategory = groupByCategory,
+                    onChange = {
+                        groupByCategory = it
+                        listState.requestScrollToItem(0)
+                    },
+                )
+            }
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onAddClick) {
@@ -83,23 +104,32 @@ fun InventoryScreen(
                         contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        items(items, key = { it.id }) { item ->
-                            ItemRow(
-                                item = item,
-                                supportingText = "Cantidad: ${item.quantity} · Mínimo: ${item.minimum}",
-                                onClick = { onItemClick(item) },
-                                trailing = {
-                                    Text(
-                                        text = item.quantity.toString(),
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        color = if (item.isBelowMinimum) {
-                                            MaterialTheme.colorScheme.error
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                    )
-                                },
-                            )
+                        val sections = if (groupByCategory) {
+                            items.sortedWith(shoppingComparator).groupBy { it.category }
+                                .map { (category, sectionItems) -> category.sectionLabel to sectionItems }
+                        } else {
+                            listOf(null to items.sortedWith(nameComparator))
+                        }
+                        sections.forEach { (title, sectionItems) ->
+                            if (title != null) item(key = "section-$title") { SectionHeader(title) }
+                            items(sectionItems, key = { it.id }) { item ->
+                                ItemRow(
+                                    item = item,
+                                    supportingText = "Cantidad: ${item.quantity} · Mínimo: ${item.minimum}",
+                                    onClick = { onItemClick(item) },
+                                    trailing = {
+                                        Text(
+                                            text = item.quantity.toString(),
+                                            style = MaterialTheme.typography.headlineSmall,
+                                            color = if (item.isBelowMinimum) {
+                                                MaterialTheme.colorScheme.error
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -115,7 +145,6 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier
-            .statusBarsPadding()
             .fillMaxWidth()
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
         placeholder = { Text("Buscar producto") },
@@ -141,4 +170,25 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
     )
+}
+
+/** Agrupar por sección del súper (en el orden de la compra) o lista alfabética sin grupos. */
+@Composable
+private fun SortSelector(groupByCategory: Boolean, onChange: (Boolean) -> Unit) {
+    val options = listOf(true to "Por sección", false to "A–Z")
+    SingleChoiceSegmentedButtonRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+    ) {
+        options.forEachIndexed { index, (value, label) ->
+            SegmentedButton(
+                selected = groupByCategory == value,
+                onClick = { onChange(value) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+            ) {
+                Text(label)
+            }
+        }
+    }
 }

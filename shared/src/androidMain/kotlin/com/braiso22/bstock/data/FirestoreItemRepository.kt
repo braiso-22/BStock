@@ -85,18 +85,24 @@ class FirestoreItemRepository(
         FIELD_IMAGE_URL to imageUrl,
         FIELD_PRICE_CENTS to priceCents,
         FIELD_PACK_SIZE to packSize,
+        // Cadena vacía = sin categoría a propósito; así no se vuelve a deducir del nombre al leerlo.
+        FIELD_CATEGORY to (category?.key ?: ""),
     )
 
     private fun DocumentSnapshot.toItem(): Item? {
         if (!exists()) return null
+        val name = getString(FIELD_NAME).orEmpty()
+        val categoryKey = getString(FIELD_CATEGORY)
         return Item(
             id = id,
-            name = getString(FIELD_NAME).orEmpty(),
+            name = name,
             quantity = getLong(FIELD_QUANTITY)?.toInt() ?: 0,
             minimum = getLong(FIELD_MINIMUM)?.toInt() ?: 0,
             imageUrl = getString(FIELD_IMAGE_URL).orEmpty(),
             priceCents = getLong(FIELD_PRICE_CENTS)?.toInt() ?: 0,
             packSize = getLong(FIELD_PACK_SIZE)?.toInt()?.coerceAtLeast(1) ?: 1,
+            // Los items guardados antes de existir las categorías se clasifican por su nombre.
+            category = if (categoryKey == null) Category.guess(name) else Category.fromKey(categoryKey),
         )
     }
 
@@ -108,5 +114,6 @@ class FirestoreItemRepository(
         const val FIELD_IMAGE_URL = "imageUrl"
         const val FIELD_PRICE_CENTS = "priceCents"
         const val FIELD_PACK_SIZE = "packSize"
+        const val FIELD_CATEGORY = "category"
     }
 }

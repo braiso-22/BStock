@@ -2,6 +2,7 @@ package com.braiso22.bstock.ui.form
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import bstock.shared.generated.resources.Res
 import bstock.shared.generated.resources.ic_back
+import com.braiso22.bstock.data.Category
 import com.braiso22.bstock.data.parsePrice
 import com.braiso22.bstock.ui.components.ItemImage
 import com.braiso22.bstock.ui.components.LoadingContent
@@ -74,12 +77,13 @@ fun ItemFormScreen(
 
             OutlinedTextField(
                 value = viewModel.name,
-                onValueChange = { viewModel.name = it },
+                onValueChange = viewModel::updateName,
                 label = { Text("Nombre") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
+            CategoryPicker(selected = viewModel.category, onSelect = viewModel::chooseCategory)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 NumberField(
                     value = viewModel.quantity,
@@ -154,4 +158,26 @@ private fun NumberField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         modifier = modifier,
     )
+}
+
+/** Sección del súper: un chip por categoría en el orden de la compra, más "Sin categoría". */
+@Composable
+private fun CategoryPicker(selected: Category?, onSelect: (Category?) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Sección", style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Category.entries.forEach { category ->
+                FilterChip(
+                    selected = category == selected,
+                    onClick = { onSelect(category) },
+                    label = { Text(category.label) },
+                )
+            }
+            FilterChip(
+                selected = selected == null,
+                onClick = { onSelect(null) },
+                label = { Text("Sin categoría") },
+            )
+        }
+    }
 }

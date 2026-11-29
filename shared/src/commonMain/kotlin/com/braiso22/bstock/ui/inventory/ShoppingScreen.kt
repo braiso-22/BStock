@@ -71,6 +71,8 @@ import com.braiso22.bstock.data.parsePrice
 import com.braiso22.bstock.ui.components.ItemImage
 import com.braiso22.bstock.ui.components.LoadingContent
 import com.braiso22.bstock.ui.components.MessageContent
+import com.braiso22.bstock.ui.components.SectionHeader
+import com.braiso22.bstock.ui.components.sectionLabel
 import org.jetbrains.compose.resources.painterResource
 
 /**
@@ -152,26 +154,35 @@ fun ShoppingScreen(
                     contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(state.shoppingOrder(shopping.checkedIds), key = { it.id }) { item ->
-                        ShoppingItemCard(
-                            item = item,
-                            checked = item.id in shopping.checkedIds,
-                            packs = shopping.packsToBuy(item),
-                            containerColor = shoppingContainer,
-                            accentColor = shoppingAccent,
-                            modifier = Modifier.animateItem(),
-                            onClick = {
-                                // El item marcado baja al final; sin esto la lista se iría detrás de él.
-                                // Se fija la posición actual por índice para que lo de arriba siga arriba.
-                                listState.requestScrollToItem(
-                                    listState.firstVisibleItemIndex,
-                                    listState.firstVisibleItemScrollOffset,
-                                )
-                                onToggleChecked(item)
-                            },
-                            onEditPrice = { editingPriceId = item.id },
-                            onEditPacks = { editingPacksId = item.id },
-                        )
+                    val (pending, inCart) = state.shoppingOrder(shopping.checkedIds)
+                        .partition { it.id !in shopping.checkedIds }
+                    // groupBy conserva el orden de la lista, que ya viene ordenada por sección.
+                    val sections = pending.groupBy { it.category }.map { (category, items) ->
+                        Triple("section-${category?.key ?: "otros"}", category.sectionLabel, items)
+                    } + if (inCart.isEmpty()) emptyList() else listOf(Triple("section-cart", "En el carro", inCart))
+                    sections.forEach { (key, title, sectionItems) ->
+                        item(key = key) { SectionHeader(title, Modifier.animateItem()) }
+                        items(sectionItems, key = { it.id }) { item ->
+                            ShoppingItemCard(
+                                item = item,
+                                checked = item.id in shopping.checkedIds,
+                                packs = shopping.packsToBuy(item),
+                                containerColor = shoppingContainer,
+                                accentColor = shoppingAccent,
+                                modifier = Modifier.animateItem(),
+                                onClick = {
+                                    // El item marcado baja al final; sin esto la lista se iría detrás de él.
+                                    // Se fija la posición actual por índice para que lo de arriba siga arriba.
+                                    listState.requestScrollToItem(
+                                        listState.firstVisibleItemIndex,
+                                        listState.firstVisibleItemScrollOffset,
+                                    )
+                                    onToggleChecked(item)
+                                },
+                                onEditPrice = { editingPriceId = item.id },
+                                onEditPacks = { editingPacksId = item.id },
+                            )
+                        }
                     }
                 }
             }

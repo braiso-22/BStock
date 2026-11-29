@@ -10,6 +10,8 @@ data class Item(
     val priceCents: Int = 0,
     /** Unidades que trae cada pack al comprarlo. El stock y el mínimo se cuentan siempre en unidades. */
     val packSize: Int = 1,
+    /** Sección del súper; `null` si no se ha elegido ni se ha podido deducir del nombre. */
+    val category: Category? = Category.guess(name),
 ) {
     val isBelowMinimum: Boolean get() = quantity < minimum
 
@@ -49,7 +51,7 @@ fun List<Item>.filterByName(query: String): List<Item> {
     }
 }
 
-private fun String.normalizedForSearch(): String = lowercase().map {
+internal fun String.normalizedForSearch(): String = lowercase().map {
     when (it) {
         'á', 'à', 'ä', 'â' -> 'a'
         'é', 'è', 'ë', 'ê' -> 'e'

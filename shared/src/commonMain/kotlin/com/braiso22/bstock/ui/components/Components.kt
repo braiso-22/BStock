@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import bstock.shared.generated.resources.Res
 import bstock.shared.generated.resources.ic_image
 import coil3.compose.SubcomposeAsyncImage
+import com.braiso22.bstock.data.Category
 import com.braiso22.bstock.data.Item
 import org.jetbrains.compose.resources.painterResource
 
@@ -146,3 +147,17 @@ fun MessageContent(
         )
     }
 }
+
+/** Título de un grupo dentro de una lista (sección del súper, "En el carro"…). */
+@Composable
+fun SectionHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(start = 4.dp, top = 8.dp),
+    )
+}
+
+/** Nombre de la sección para mostrar; los items sin categoría van juntos en "Otros". */
+val Category?.sectionLabel: String get() = this?.label ?: "Otros"

@@ -55,6 +55,7 @@ import bstock.shared.generated.resources.ic_remove
 import com.braiso22.bstock.data.Item
 import com.braiso22.bstock.data.formatPrice
 import com.braiso22.bstock.ui.components.ItemImage
+import com.braiso22.bstock.ui.components.sectionLabel
 import com.braiso22.bstock.ui.components.LoadingContent
 import com.braiso22.bstock.ui.components.MessageContent
 import org.jetbrains.compose.resources.painterResource
@@ -157,7 +158,14 @@ private fun ItemDetailContent(
     ) {
         ItemImage(item.imageUrl, Modifier.fillMaxWidth().height(240.dp))
 
-        Text(item.name, style = MaterialTheme.typography.headlineMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(item.name, style = MaterialTheme.typography.headlineMedium)
+            Text(
+                text = item.category.sectionLabel,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         if (item.priceCents > 0) {
             Text(
                 text = formatPrice(item.priceCents) + if (item.packSize > 1) " · pack de ${item.packSize}" else "",

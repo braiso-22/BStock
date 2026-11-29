@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.braiso22.bstock.data.Category
 import com.braiso22.bstock.data.Item
 import com.braiso22.bstock.data.ItemRepository
 import com.braiso22.bstock.data.formatAmount
@@ -21,11 +22,17 @@ class ItemFormViewModel(
     val isEditing = itemId != null
 
     var name by mutableStateOf("")
+        private set
     var quantity by mutableStateOf("")
     var minimum by mutableStateOf("")
     var imageUrl by mutableStateOf("")
     var price by mutableStateOf("")
     var packSize by mutableStateOf("1")
+    var category by mutableStateOf<Category?>(null)
+        private set
+
+    /** Mientras sea `false` la categoría se va deduciendo del nombre según se escribe. */
+    private var categoryChosen = isEditing
 
     var isLoading by mutableStateOf(isEditing)
         private set
@@ -54,12 +61,23 @@ class ItemFormViewModel(
                             imageUrl = item.imageUrl
                             price = if (item.priceCents > 0) formatAmount(item.priceCents) else ""
                             packSize = item.packSize.toString()
+                            category = item.category
                         }
                     }
                     .onFailure { error = it.message }
                 isLoading = false
             }
         }
+    }
+
+    fun updateName(value: String) {
+        name = value
+        if (!categoryChosen) category = Category.guess(value)
+    }
+
+    fun chooseCategory(value: Category?) {
+        category = value
+        categoryChosen = true
     }
 
     fun save() {
@@ -72,6 +90,7 @@ class ItemFormViewModel(
             imageUrl = imageUrl.trim(),
             priceCents = parsePrice(price) ?: 0,
             packSize = packSize.toInt(),
+            category = category,
         )
         isSaving = true
         error = null
