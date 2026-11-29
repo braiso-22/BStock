@@ -96,6 +96,10 @@ fun ShoppingScreen(
     var editingPriceId by remember { mutableStateOf<String?>(null) }
     var editingPacksId by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
+    // Un item marcado o descartado baja al final; sin esto la lista se iría detrás de él.
+    // Se fija la posición actual por índice para que lo de arriba siga arriba.
+    fun keepScrollPosition() =
+        listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
     // La lista de la compra no es una alarma (rojo) sino una lista de tareas (verde).
     val dark = isSystemInDarkTheme()
     val shoppingContainer = if (dark) Color(0xFF1E3B28) else Color(0xFFDDF3E2)
@@ -127,7 +131,7 @@ fun ShoppingScreen(
             )
         },
         floatingActionButton = {
-            if (shopping.checkedIds.isNotEmpty()) {
+            if (shopping.hasProgress) {
                 ExtendedFloatingActionButton(
                     onClick = onFinishShopping,
                     icon = { Icon(painterResource(Res.drawable.ic_check_circle), contentDescription = null) },
@@ -154,30 +158,34 @@ fun ShoppingScreen(
                     contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    val (pending, inCart) = state.shoppingOrder(shopping.checkedIds)
-                        .partition { it.id !in shopping.checkedIds }
+                    val byState = state.shoppingOrder(shopping).groupBy { shopping.stateOf(it) }
                     // groupBy conserva el orden de la lista, que ya viene ordenada por sección.
-                    val sections = pending.groupBy { it.category }.map { (category, items) ->
-                        Triple("section-${category?.key ?: "otros"}", category.sectionLabel, items)
-                    } + if (inCart.isEmpty()) emptyList() else listOf(Triple("section-cart", "En el carro", inCart))
+                    val pending = byState[ShoppingItemState.Pending].orEmpty().groupBy { it.category }
+                        .map { (category, items) -> Triple("section-${category?.key ?: "otros"}", category.sectionLabel, items) }
+                    val done = listOfNotNull(
+                        byState[ShoppingItemState.InCart]?.let { Triple("section-cart", "En el carro", it) },
+                        byState[ShoppingItemState.Skipped]?.let { Triple("section-skipped", "No se compra", it) },
+                    )
+                    val sections = pending + done
                     sections.forEach { (key, title, sectionItems) ->
                         item(key = key) { SectionHeader(title, Modifier.animateItem()) }
                         items(sectionItems, key = { it.id }) { item ->
+                            val skipped = shopping.isSkipped(item)
                             ShoppingItemCard(
                                 item = item,
-                                checked = item.id in shopping.checkedIds,
+                                checked = item.id in shopping.checkedIds || skipped,
                                 packs = shopping.packsToBuy(item),
                                 containerColor = shoppingContainer,
                                 accentColor = shoppingAccent,
                                 modifier = Modifier.animateItem(),
                                 onClick = {
-                                    // El item marcado baja al final; sin esto la lista se iría detrás de él.
-                                    // Se fija la posición actual por índice para que lo de arriba siga arriba.
-                                    listState.requestScrollToItem(
-                                        listState.firstVisibleItemIndex,
-                                        listState.firstVisibleItemScrollOffset,
-                                    )
-                                    onToggleChecked(item)
+                                    if (skipped) {
+                                        // No tiene sentido meter en el carro algo que no se compra: se elige cuánto coger.
+                                        editingPacksId = item.id
+                                    } else {
+                                        keepScrollPosition()
+                                        onToggleChecked(item)
+                                    }
                                 },
                                 onEditPrice = { editingPriceId = item.id },
                                 onEditPacks = { editingPacksId = item.id },
@@ -210,6 +218,7 @@ fun ShoppingScreen(
             onDismiss = { editingPacksId = null },
             onConfirm = {
                 editingPacksId = null
+                keepScrollPosition()
                 onPacksChange(editingPacksItem, it)
             },
         )
@@ -330,12 +339,13 @@ private fun shoppingSubtitle(state: ItemsUiState.Success, shopping: ShoppingUiSt
 
 /** Qué se va a coger en la tienda: "Comprar 3" en unidades sueltas o "Comprar 2 packs" (sin partir "2 packs"). */
 private fun toBuyLabel(item: Item, packs: Int): String = when {
+    packs == 0 -> "No se compra"
     item.packSize == 1 -> "Comprar $packs"
     packs == 1 -> "Comprar 1\u00A0pack"
     else -> "Comprar $packs\u00A0packs"
 }
 
-/** Elige cuánto comprar de un item con +/-; parte de lo que haya ahora y nunca baja de uno. */
+/** Elige cuánto comprar de un item con +/-; parte de lo que haya ahora. Con 0 el item no se compra esta vez. */
 @Composable
 private fun PacksDialog(item: Item, packs: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
     var value by remember { mutableStateOf(packs) }
@@ -345,7 +355,7 @@ private fun PacksDialog(item: Item, packs: Int, onDismiss: () -> Unit, onConfirm
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalIconButton(onClick = { value-- }, enabled = value > 1) {
+                    FilledTonalIconButton(onClick = { value-- }, enabled = value > 0) {
                         Icon(painterResource(Res.drawable.ic_remove), contentDescription = "Uno menos")
                     }
                     Text(
@@ -373,6 +383,7 @@ private fun PacksDialog(item: Item, packs: Int, onDismiss: () -> Unit, onConfirm
 
 /** Debajo del contador: lo que suponen esos packs en unidades y euros, y lo que haría falta para llegar al mínimo. */
 private fun packsSummary(item: Item, packs: Int): String {
+    if (packs == 0) return "No se compra esta vez: sale de la lista hasta terminar la compra"
     val parts = mutableListOf<String>()
     if (item.packSize > 1) parts += "${packs * item.packSize} unidades"
     if (item.priceCents > 0) parts += formatPrice(packs * item.priceCents)
@@ -398,7 +409,9 @@ private fun PriceDialog(item: Item, packs: Int, onDismiss: () -> Unit, onConfirm
                 value = field,
                 onValueChange = { new -> field = new.copy(text = new.text.filter { it.isDigit() || it == ',' || it == '.' }) },
                 label = { Text(if (item.packSize > 1) "Precio del pack de ${item.packSize} (€)" else "Precio (€)") },
-                supportingText = { value?.let { Text("${toBuyLabel(item, packs)} · ${formatPrice(it * packs)}") } },
+                supportingText = {
+                    value?.let { if (packs > 0) Text("${toBuyLabel(item, packs)} · ${formatPrice(it * packs)}") }
+                },
                 singleLine = true,
                 isError = value == null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),

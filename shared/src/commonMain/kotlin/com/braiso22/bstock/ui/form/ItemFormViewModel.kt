@@ -23,8 +23,9 @@ class ItemFormViewModel(
 
     var name by mutableStateOf("")
         private set
-    var quantity by mutableStateOf("")
-    var minimum by mutableStateOf("")
+    // Un producto nuevo suele ser algo que aún no hay en casa y que hay que tener al menos uno.
+    var quantity by mutableStateOf(if (isEditing) "" else "0")
+    var minimum by mutableStateOf(if (isEditing) "" else "1")
     var imageUrl by mutableStateOf("")
     var price by mutableStateOf("")
     var packSize by mutableStateOf("1")

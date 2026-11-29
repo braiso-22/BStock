@@ -73,8 +73,29 @@ class RestockCostTest {
             listOf("a", "b", "c", "d").map { item(it, quantity = 0, minimum = 1, priceCents = 100).copy(id = it) },
         )
 
-        assertEquals(listOf("b", "d", "a", "c"), state.shoppingOrder(setOf("c", "a")).map { it.id })
-        assertEquals(listOf("a", "b", "c", "d"), state.shoppingOrder(emptySet()).map { it.id })
+        assertEquals(listOf("b", "d", "a", "c"), state.shoppingOrder(ShoppingUiState(checkedIds = setOf("c", "a"))).map { it.id })
+        assertEquals(listOf("a", "b", "c", "d"), state.shoppingOrder(ShoppingUiState()).map { it.id })
+    }
+
+    @Test
+    fun buyingZeroSkipsTheItemToTheEndAndOutOfTheTotals() {
+        val state = ItemsUiState.Success(
+            listOf("a", "b", "c", "d").map { item(it, quantity = 0, minimum = 1, priceCents = 100).copy(id = it) },
+        )
+        // "a" no se compra, "c" está en el carro y además "b" se marcó y luego se puso a 0.
+        val shopping = ShoppingUiState(checkedIds = setOf("b", "c"), packs = mapOf("a" to 0, "b" to 0))
+
+        assertEquals(listOf("d", "c", "a", "b"), state.shoppingOrder(shopping).map { it.id })
+        assertEquals(200, state.shoppingCostCents(shopping))
+        assertEquals(100, state.cartCostCents(shopping))
+    }
+
+    @Test
+    fun skippingAnItemIsProgressToFinish() {
+        assertEquals(false, ShoppingUiState().hasProgress)
+        assertEquals(true, ShoppingUiState(packs = mapOf("a" to 0)).hasProgress)
+        assertEquals(false, ShoppingUiState(packs = mapOf("a" to 3)).hasProgress)
+        assertEquals(true, ShoppingUiState(checkedIds = setOf("a")).hasProgress)
     }
 
     @Test

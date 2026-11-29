@@ -3,6 +3,7 @@ package com.braiso22.bstock
 import com.braiso22.bstock.data.Category
 import com.braiso22.bstock.data.Item
 import com.braiso22.bstock.ui.inventory.ItemsUiState
+import com.braiso22.bstock.ui.inventory.ShoppingUiState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -92,7 +93,7 @@ class CategoryTest {
             ),
         )
 
-        assertEquals(listOf("4", "5", "3", "6", "1", "2"), state.shoppingOrder(emptySet()).map { it.id })
-        assertEquals(listOf("5", "3", "1", "2", "4", "6"), state.shoppingOrder(setOf("4", "6")).map { it.id })
+        assertEquals(listOf("4", "5", "3", "6", "1", "2"), state.shoppingOrder(ShoppingUiState()).map { it.id })
+        assertEquals(listOf("5", "3", "1", "2", "4", "6"), state.shoppingOrder(ShoppingUiState(checkedIds = setOf("4", "6"))).map { it.id })
     }
 }

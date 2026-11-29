@@ -28,18 +28,18 @@ sealed interface ItemsUiState {
         val restockWithoutPrice: Int = belowMinimum.count { it.priceCents == 0 }
 
         /**
-         * Lista de la compra: primero lo que falta por coger, en el orden de las secciones del súper,
-         * y al final lo ya marcado, en ese mismo orden.
+         * Lista de la compra: primero lo que falta por coger, luego lo ya metido en el carro y al final
+         * lo que esta vez no se compra; cada grupo en el orden de las secciones del súper.
          */
-        fun shoppingOrder(checkedIds: Set<String>): List<Item> =
-            belowMinimum.sortedWith(compareBy<Item> { it.id in checkedIds }.then(shoppingComparator))
+        fun shoppingOrder(shopping: ShoppingUiState): List<Item> =
+            belowMinimum.sortedWith(compareBy<Item> { shopping.stateOf(it) }.then(shoppingComparator))
 
         /** Lo que costará la compra con las cantidades elegidas en la tienda. */
         fun shoppingCostCents(shopping: ShoppingUiState): Int = belowMinimum.sumOf { shopping.costCents(it) }
 
         /** Parte de [shoppingCostCents] que corresponde a los items ya metidos en el carro. */
         fun cartCostCents(shopping: ShoppingUiState): Int =
-            belowMinimum.filter { it.id in shopping.checkedIds }.sumOf { shopping.costCents(it) }
+            belowMinimum.filter { shopping.stateOf(it) == ShoppingItemState.InCart }.sumOf { shopping.costCents(it) }
     }
 }
 
@@ -52,7 +52,22 @@ data class ShoppingUiState(
     fun packsToBuy(item: Item): Int = packs[item.id] ?: item.packsToBuy
 
     fun costCents(item: Item): Int = packsToBuy(item) * item.priceCents
+
+    /** Comprar 0 marca que en esta compra el item no se coge: deja de estar pendiente y no cuenta en el total. */
+    fun isSkipped(item: Item): Boolean = packsToBuy(item) == 0
+
+    fun stateOf(item: Item): ShoppingItemState = when {
+        isSkipped(item) -> ShoppingItemState.Skipped
+        item.id in checkedIds -> ShoppingItemState.InCart
+        else -> ShoppingItemState.Pending
+    }
+
+    /** Hay algo que cerrar con "Terminar compra": items en el carro o descartados en esta compra. */
+    val hasProgress: Boolean get() = checkedIds.isNotEmpty() || packs.values.any { it == 0 }
 }
+
+/** En qué punto de la compra está un item; el orden de las constantes es el de la lista. */
+enum class ShoppingItemState { Pending, InCart, Skipped }
 
 /** Compartido por la pantalla de inventario y la de "por reponer": ambas leen la misma escucha en tiempo real. */
 class InventoryViewModel(private val repository: ItemRepository) : ViewModel() {
@@ -76,7 +91,10 @@ class InventoryViewModel(private val repository: ItemRepository) : ViewModel() {
         }
     }
 
-    /** Cambia cuánto se compra de un item solo para esta compra; volver a lo sugerido deja de contar como cambio. */
+    /**
+     * Cambia cuánto se compra de un item solo para esta compra; volver a lo sugerido deja de contar como cambio.
+     * Con 0 el item queda como "no se compra" hasta terminar la compra o volver a subirlo.
+     */
     fun setPacksToBuy(item: Item, packs: Int) {
         _shopping.update {
             it.copy(packs = if (packs == item.packsToBuy) it.packs - item.id else it.packs + (item.id to packs))
